@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CT abdomen viewer</title>
+<meta name="claude:search" content="Online DICOM-viewer voor radiologieonderwijs met een publieke CT-abdomen casus. Je scrolt door de coupes, past venster en niveau aan, wisselt tussen axiaal, coronaal en sagittaal, meet lengtes (ook over meerdere coupes, zoals een darmsegment) en densiteit in HU en bekijkt daarna het antwoord. Donkere leeskamer-stijl, lijkt op een PACS-viewer of een webgebaseerde casusviewer. Eigen DICOM-bestanden kun je lokaal openen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE: clinical, calm, quiet; the image does the talking.
+   IDEA: a reading-room workstation: black viewport, graphite side panel, case card beside it.
+   PICTURE: the CT itself, filling the viewport, with classic corner annotations.
+   COLOUR and TYPE: black image field, graphite panels, one cornflower accent, green measurements; IBM Plex Sans, tabular figures.
+   LAYOUT: toolbar on top, viewport left, case panel right; below 860px stacked: viewport, slider, tools, case. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef1f3,#0d1114);--panel:light-dark(#ffffff,#161c21);--line:light-dark(#d5dbe0,#263039);
+  --ink:light-dark(#141a1f,#e4eaee);--mute:light-dark(#5a6670,#8e9aa4);--acc:light-dark(#2f6fd6,#7aa9ff);
+  --btn:light-dark(#f2f5f7,#1d252c);--btnh:light-dark(#e3e9ee,#26313a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header h1{font-size:16px;font-weight:600;margin:0 8px 0 0;white-space:nowrap}
+.tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.tb{min-height:40px;min-width:40px;padding:0 11px;border:1px solid var(--line);background:var(--btn);border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.tb:hover{background:var(--btnh)}
+.tb[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tb:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tb svg{width:18px;height:18px;flex:none}
+.sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+select.tb{padding-right:8px}
+.stage{position:relative;background:#000;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.vp{position:relative;min-height:0;overflow:hidden;touch-action:none;cursor:crosshair}
+.vp canvas{position:absolute;inset:0;width:100%;height:100%}
+.ov{position:absolute;color:#e8eef2;font-size:13px;line-height:1.35;text-shadow:0 0 3px #000,0 0 2px #000;pointer-events:none;white-space:nowrap}
+.ov.tl{top:8px;left:10px}.ov.tr{top:8px;right:10px;text-align:right}.ov.bl{bottom:8px;left:10px}.ov.br{bottom:8px;right:10px;text-align:right}
+.ori{position:absolute;color:#ffd9a0;font-weight:600;font-size:14px;text-shadow:0 0 3px #000;pointer-events:none}
+.ori.t{top:8px;left:50%;transform:translateX(-50%)}.ori.b{bottom:8px;left:50%;transform:translateX(-50%)}
+.ori.l{left:10px;top:50%;transform:translateY(-50%)}.ori.r{right:10px;top:50%;transform:translateY(-50%)}
+.load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,80%);color:#dfe6ea;text-align:center;font-size:14px}
+.bar{height:6px;background:#2a333b;border-radius:3px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:#7aa9ff;transition:width .15s}
+.slider{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#0b0e10;color:#cfd8de;font-size:13px}
+.slider input{flex:1;accent-color:#7aa9ff;height:28px}
+aside{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:14px 16px 24px}
+aside h2{font-size:20px;line-height:1.15;margin:0 0 4px;text-wrap:balance}
+aside h3{font-size:13px;font-weight:600;color:var(--mute);margin:18px 0 6px}
+.meta{color:var(--mute);font-size:14px;margin:0 0 10px}
+.series{display:grid;gap:6px}
+.sr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--btn);cursor:pointer;text-align:left}
+.sr[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.sr canvas{width:64px;height:64px;background:#000;border-radius:4px;display:block}
+.sr b{display:block;font-weight:600;font-size:14px}.sr span{color:var(--mute);font-size:13px}
+.q{background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0}
+details.ans{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--btn)}
+details.ans summary{cursor:pointer;padding:10px 12px;font-weight:600;min-height:44px;display:flex;align-items:center}
+details.ans ul{margin:0;padding:0 14px 12px 30px}details.ans li{margin:4px 0}
+.ms{font-size:14px;display:grid;gap:4px}.ms div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:3px 0}
+.ms button{border:0;background:none;color:var(--mute);cursor:pointer;min-height:28px}
+.keys{font-size:13px;color:var(--mute);margin:0;padding-left:18px}
+.cred{font-size:13px;color:var(--mute)}.cred a{color:var(--acc)}
+.warn{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:16px;padding-top:10px}
+.drop{position:absolute;inset:10px;border:2px dashed #7aa9ff;border-radius:12px;display:none;align-items:center;justify-content:center;color:#fff;font-size:18px;background:#0008;pointer-events:none}
+.vp.dragging .drop{display:flex}
+input[type=file],[hidden]{display:none!important}
+.pbox{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);display:none;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;background:#11171cdd;color:#e8eef2;border:1px solid #2e3a44;border-radius:10px;padding:6px 8px;font-size:14px;max-width:calc(100% - 20px)}
+.pbox.on{display:flex}.pbox .tb{background:#1d252c;border-color:#2e3a44;color:#e8eef2;min-height:36px}
+.pbox span{padding:0 6px;font-weight:500}
+@media(max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;height:auto}
+  .stage{height:68dvh;min-height:340px}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  header h1{width:100%}
+  .tb .lbl{display:none}
+}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>CT abdomen viewer</h1>
+    <div class="tools" role="toolbar" aria-label="Gereedschap">
+      <button class="tb" data-tool="stack" aria-pressed="true" title="Scrollen door coupes (S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg><span class="lbl">Scroll</span></button>
+      <button class="tb" data-tool="wl" aria-pressed="false" title="Venster/niveau slepen (W)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="lbl">W/L</span></button>
+      <button class="tb" data-tool="zoom" aria-pressed="false" title="Zoomen (Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg><span class="lbl">Zoom</span></button>
+      <button class="tb" data-tool="pan" aria-pressed="false" title="Verschuiven (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg><span class="lbl">Pan</span></button>
+      <button class="tb" data-tool="len" aria-pressed="false" title="Lengte meten (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20L20 4M4 20l3 0M4 20l0-3M20 4l-3 0M20 4l0 3"/></svg><span class="lbl">Lengte</span></button>
+      <button class="tb" data-tool="roi" aria-pressed="false" title="Densiteit meten in HU (O)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="9" ry="6"/></svg><span class="lbl">ROI</span></button>
+      <button class="tb" data-tool="path" aria-pressed="false" title="Lengte over meerdere coupes, bijvoorbeeld een darmsegment (D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19c3-1 3-7 7-7s3 6 6 5 2-8 3-12"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="11" cy="12" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/></svg><span class="lbl">Pad</span></button>
+      <span class="sep"></span>
+      <select class="tb" id="preset" aria-label="Vensterinstelling">
+        <option value="400,40">Weke delen</option>
+        <option value="160,70">Lever</option>
+        <option value="600,150">Vaten</option>
+        <option value="1800,400">Bot</option>
+        <option value="1500,-600">Long</option>
+        <option value="">Uit DICOM</option>
+      </select>
+      <span class="sep"></span>
+      <button class="tb" data-view="ax" aria-pressed="true" title="Axiaal (A)">Ax</button>
+      <button class="tb" data-view="cor" aria-pressed="false" title="Coronaal (C)">Cor</button>
+      <button class="tb" data-view="sag" aria-pressed="false" title="Sagittaal (G)">Sag</button>
+      <span class="sep"></span>
+      <button class="tb" id="cine" title="Afspelen (spatie)" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button>
+      <button class="tb" id="inv" title="Inverteren (I)" aria-pressed="false">Inv</button>
+      <button class="tb" id="clear" title="Metingen wissen">Wis</button>
+      <button class="tb" id="reset" title="Herstellen (R)">Reset</button>
+      <button class="tb" id="open" title="Eigen DICOM-bestanden openen (blijven op je eigen computer)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="lbl">Open DICOM</span></button>
+      <input type="file" id="file" multiple accept=".dcm,application/dicom,*/*">
+    </div>
+  </header>
+  <div class="stage">
+    <div class="vp" id="vp">
+      <canvas id="cv"></canvas>
+      <div class="ov tl" id="otl"></div><div class="ov tr" id="otr"></div><div class="ov bl" id="obl"></div><div class="ov br" id="obr"></div>
+      <div class="ori t" id="ot"></div><div class="ori b" id="ob"></div><div class="ori l" id="ol"></div><div class="ori r" id="or"></div>
+      <div class="load" id="load">Scan laden…<div class="bar"><i id="barf"></i></div><div id="loadt"></div></div>
+      <div class="pbox" id="pbox"><span id="ptxt">Pad: klik een punt, scrol, klik het volgende punt</span><button class="tb" id="pundo">Laatste punt weg</button><button class="tb" id="pdone">Klaar</button></div>
+      <div class="drop">Laat DICOM-bestanden hier los</div>
+    </div>
+    <div class="slider"><span id="sn">–</span><input type="range" id="sl" min="0" max="0" value="0" aria-label="Coupe"><span id="hu">HU –</span></div>
+  </div>
+  <aside>
+    <h2 id="ctitle">CT abdomen</h2>
+    <p class="meta" id="cpat"></p>
+    <p id="cintro"></p>
+    <h3>Series</h3>
+    <div class="series" id="series"></div>
+    <h3>Vraag</h3>
+    <p class="q" id="cq"></p>
+    <details class="ans"><summary>Toon antwoord</summary><ul id="cans"></ul></details>
+    <h3>Metingen</h3>
+    <div class="ms" id="ms"><span class="meta">Nog geen metingen. Kies Lengte of ROI en sleep in het beeld.</span></div>
+    <h3>Bediening</h3>
+    <ul class="keys">
+      <li>Scrollwiel of pijltjes: door de coupes</li>
+      <li>Rechts slepen: venster en niveau; Ctrl + scroll: zoom; middenknop: pan</li>
+      <li>Dubbelklik: zet het punt voor de andere vlakken (Ax, Cor, Sag)</li>
+      <li>Telefoon: één vinger gebruikt het gekozen gereedschap, twee vingers zoomen en verschuiven</li>
+      <li>Toetsen 1–5: vensterinstellingen</li>
+      <li>Pad (D): klik een punt, scrol naar een andere coupe (scrollwiel, pijltjes of schuifbalk), klik het volgende punt. Backspace haalt het laatste punt weg, Enter rondt af. De lengte telt de afstanden tussen de punten in 3D op.</li>
+    </ul>
+    <h3>Bron</h3>
+    <div class="cred" id="cred"></div>
+    <p class="warn">Alleen voor onderwijs. Niet voor diagnostiek. De beelden zijn openbaar en geanonimiseerd. Eigen bestanden die je opent blijven in je browser en worden nergens heen gestuurd.</p>
+  </aside>
+</div>
+<script src="js/dicomParser.min.js"></script>
+<script src="js/viewer.js"></script>
+</body>
+</html>

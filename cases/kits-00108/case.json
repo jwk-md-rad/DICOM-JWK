@@ -1,0 +1,23 @@
+{
+  "id": "kits-00108",
+  "title": "CT abdomen, casus 1",
+  "patient": "Man, 53 jaar",
+  "intro": "Drie-fasen CT van het abdomen. Er is geen klinische vraagstelling bij deze dataset; beoordeel de scan zoals je een dienstscan zou beoordelen.",
+  "question": "Wat is je belangrijkste bevinding, en wat is je differentiaaldiagnose?",
+  "defaultSeries": "late",
+  "series": [
+    { "id": "late", "label": "Late fase", "note": "abdomen en bekken", "count": 99 },
+    { "id": "arterial", "label": "Arteriële fase", "note": "bovenbuik", "count": 51 },
+    { "id": "noncontrast", "label": "Blanco", "note": "bovenbuik", "count": 52 }
+  ],
+  "answer": [
+    "Grote, heterogeen aankleurende solide massa uitgaande van de linkernier, met centrale lage densiteit (necrose).",
+    "Differentiaaldiagnose: niercelcarcinoom (clear cell, papillair, chromofoob), minder waarschijnlijk oncocytoom of een vetarm angiomyolipoom.",
+    "Uitkomst volgens de dataset: laparoscopische radicale nefrectomie links. Pathologie: papillair niercelcarcinoom, ISUP-graad 2, met necrose, pT3 N0 M0. Grootte 10 cm op beeldvorming, 7,2 cm bij pathologie.",
+    "Oefen ook: meet de tumor (Lengte), meet de densiteit in alle drie de fasen (ROI) en zoek naar tumortrombus in de linker nierader en vena cava."
+  ],
+  "credits": [
+    { "text": "Beelden: C4KC-KiTS, Heller N. et al., The Cancer Imaging Archive (2019). Licentie CC BY 3.0.", "url": "https://doi.org/10.7937/TCIA.2019.IX49E8NX" },
+    { "text": "Uitkomst en pathologie: klinische gegevens van de KiTS19-challenge (case_00108).", "url": "https://github.com/neheller/kits19" }
+  ]
+}
