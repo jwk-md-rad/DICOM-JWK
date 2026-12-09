@@ -193,23 +193,38 @@ function pathUI() {
 function drawPaths(g) {
   const k = devicePixelRatio, i = S.idx[S.view];
   const X = x => g.x0 + (x + .5) * g.p.sx * g.fit, Y = y => g.y0 + (y + .5) * g.p.sy * g.fit;
+  ctx.shadowColor = '#000';
   for (const P of S.paths) {
     if (P.se !== S.cur || !P.pts.length) continue;
     const pr = P.pts.map(p => fromVox(S.view, p)), col = P === S.ap ? '#ffcf5a' : '#5ad1ff';
-    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.4 * k;
-    ctx.setLineDash([5 * k, 4 * k]); ctx.globalAlpha = .75;
-    ctx.beginPath(); pr.forEach((q, j) => j ? ctx.lineTo(X(q.x), Y(q.y)) : ctx.moveTo(X(q.x), Y(q.y))); ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2 * k;
+    /* the part of each segment that lies in this slice (slab i-0.5 .. i+0.5) */
+    for (let j = 1; j < pr.length; j++) {
+      const a = pr[j - 1], b = pr[j], dd = b.d - a.d;
+      let t0 = 0, t1 = 1;
+      if (Math.abs(dd) < 1e-6) { if (Math.abs(a.d - i) >= .5) continue; }
+      else {
+        let u = (i - .5 - a.d) / dd, v = (i + .5 - a.d) / dd; if (u > v) [u, v] = [v, u];
+        t0 = Math.max(0, u); t1 = Math.min(1, v); if (t0 >= t1) continue;
+      }
+      ctx.beginPath();
+      ctx.moveTo(X(a.x + (b.x - a.x) * t0), Y(a.y + (b.y - a.y) * t0));
+      ctx.lineTo(X(a.x + (b.x - a.x) * t1), Y(a.y + (b.y - a.y) * t1));
+      ctx.stroke();
+    }
+    let label = null;
     pr.forEach((q, j) => {
-      const on = Math.abs(q.d - i) < .5;
-      ctx.globalAlpha = on ? 1 : Math.max(.25, .7 - Math.abs(q.d - i) * .05);
+      const dist = Math.abs(q.d - i);
+      if (dist >= 3.5) return;
+      const on = dist < .5;
+      ctx.globalAlpha = on ? 1 : .55 - dist * .12;
+      ctx.lineWidth = 1.5 * k;
       ctx.beginPath(); ctx.arc(X(q.x), Y(q.y), (on ? 4.5 : 3) * k, 0, Math.PI * 2);
       on ? ctx.fill() : ctx.stroke();
-      if (on) { ctx.shadowColor = '#000'; ctx.shadowBlur = 3 * k; ctx.fillText(String(j + 1), X(q.x) + 7 * k, Y(q.y) - 6 * k); ctx.shadowBlur = 0; }
+      if (on) { ctx.shadowBlur = 3 * k; ctx.fillText(String(j + 1), X(q.x) + 7 * k, Y(q.y) - 6 * k); ctx.shadowBlur = 0; label = q; }
     });
     ctx.globalAlpha = 1;
-    const last = pr[pr.length - 1];
-    if (P.pts.length > 1) { ctx.shadowColor = '#000'; ctx.shadowBlur = 3 * k; ctx.fillText(`${pathLen(P).toFixed(1)} mm`, X(last.x) + 8 * k, Y(last.y) + 16 * k); ctx.shadowBlur = 0; }
+    if (label && P.pts.length > 1) { ctx.shadowBlur = 3 * k; ctx.fillText(`${pathLen(P).toFixed(1)} mm`, X(label.x) + 8 * k, Y(label.y) + 16 * k); ctx.shadowBlur = 0; }
   }
 }
 
