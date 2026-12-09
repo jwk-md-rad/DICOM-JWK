@@ -16,19 +16,22 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#eef1f3,#0d1114);--panel:light-dark(#ffffff,#161c21);--line:light-dark(#d5dbe0,#263039);
   --ink:light-dark(#141a1f,#e4eaee);--mute:light-dark(#5a6670,#8e9aa4);--acc:light-dark(#2f6fd6,#7aa9ff);
-  --btn:light-dark(#f2f5f7,#1d252c);--btnh:light-dark(#e3e9ee,#26313a)}
+  --btn:light-dark(#f2f5f7,#1d252c);--btnh:light-dark(#e3e9ee,#26313a);--accfill:light-dark(#2f6fd6,#3567cc)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 button,select,input{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);height:100dvh}
-header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header{color-scheme:dark;color:var(--ink);grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
 header h1{font-size:16px;font-weight:600;margin:0 8px 0 0;white-space:nowrap}
-.tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
-.tb{min-height:40px;min-width:40px;padding:0 11px;border:1px solid var(--line);background:var(--btn);border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:10px;background:var(--btn)}
+.seg .tb{border-color:transparent;background:transparent}
+.tb{min-height:36px;min-width:36px;padding:0 11px;border:1px solid var(--line);background:var(--btn);border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:14px}
 .tb:hover{background:var(--btnh)}
-.tb[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tb[aria-pressed=true],.seg .tb[aria-pressed=true]{background:var(--accfill);border-color:var(--accfill);color:#fff}
+.tb:active{filter:brightness(.88)}
 .tb:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .tb svg{width:18px;height:18px;flex:none}
 .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
@@ -59,7 +62,9 @@ details.ans{margin-top:8px;border:1px solid var(--line);border-radius:8px;backgr
 details.ans summary{cursor:pointer;padding:10px 12px;font-weight:600;min-height:44px;display:flex;align-items:center}
 details.ans ul{margin:0;padding:0 14px 12px 30px}details.ans li{margin:4px 0}
 .ms{font-size:14px;display:grid;gap:4px}.ms div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:3px 0}
-.ms button{border:0;background:none;color:var(--mute);cursor:pointer;min-height:28px}
+.ms button{border:0;background:none;color:var(--mute);cursor:pointer;min-height:32px;min-width:32px;border-radius:6px;font-size:18px}.ms button:hover{background:var(--btnh)}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#11171cee;color:#e8eef2;border:1px solid #2e3a44;border-radius:10px;padding:6px 8px 6px 14px;font-size:14px}
+.toast .tb{background:#1d252c;border-color:#2e3a44;color:#e8eef2}
 .keys{font-size:13px;color:var(--mute);margin:0;padding-left:18px}
 .cred{font-size:13px;color:var(--mute)}.cred a{color:var(--acc)}
 .warn{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:16px;padding-top:10px}
@@ -76,14 +81,17 @@ input[type=file],[hidden]{display:none!important}
   header h1{width:100%}
   .tb .lbl{display:none}
 }
+@media(pointer:coarse){.tb,.ms button{min-height:44px;min-width:44px}}
+@media(max-width:860px){aside{font-size:16px}.keys,.cred,.warn,.sr span{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 </head>
 <body>
 <div class="app">
   <header>
-    <h1>CT abdomen viewer</h1>
-    <div class="tools" role="toolbar" aria-label="Gereedschap">
+    <h1 id="htitle">CT abdomen</h1>
+    <div class="tools" role="toolbar" aria-label="Werkbalk">
+      <div class="seg" role="group" aria-label="Gereedschap">
       <button class="tb" data-tool="stack" aria-pressed="true" title="Scrollen door coupes (S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg><span class="lbl">Scroll</span></button>
       <button class="tb" data-tool="wl" aria-pressed="false" title="Venster/niveau slepen (W)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="lbl">W/L</span></button>
       <button class="tb" data-tool="zoom" aria-pressed="false" title="Zoomen (Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg><span class="lbl">Zoom</span></button>
@@ -91,7 +99,7 @@ input[type=file],[hidden]{display:none!important}
       <button class="tb" data-tool="len" aria-pressed="false" title="Lengte meten (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20L20 4M4 20l3 0M4 20l0-3M20 4l-3 0M20 4l0 3"/></svg><span class="lbl">Lengte</span></button>
       <button class="tb" data-tool="roi" aria-pressed="false" title="Densiteit meten in HU (O)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="9" ry="6"/></svg><span class="lbl">ROI</span></button>
       <button class="tb" data-tool="path" aria-pressed="false" title="Lengte over meerdere coupes, bijvoorbeeld een darmsegment (D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19c3-1 3-7 7-7s3 6 6 5 2-8 3-12"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="11" cy="12" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/></svg><span class="lbl">Pad</span></button>
-      <span class="sep"></span>
+      </div>
       <select class="tb" id="preset" aria-label="Vensterinstelling">
         <option value="400,40">Weke delen</option>
         <option value="160,70">Lever</option>
@@ -100,22 +108,23 @@ input[type=file],[hidden]{display:none!important}
         <option value="1500,-600">Long</option>
         <option value="">Uit DICOM</option>
       </select>
-      <span class="sep"></span>
+      <div class="seg" role="group" aria-label="Vlak">
       <button class="tb" data-view="ax" aria-pressed="true" title="Axiaal (A)">Ax</button>
       <button class="tb" data-view="cor" aria-pressed="false" title="Coronaal (C)">Cor</button>
       <button class="tb" data-view="sag" aria-pressed="false" title="Sagittaal (G)">Sag</button>
-      <span class="sep"></span>
-      <button class="tb" id="cine" title="Afspelen (spatie)" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button>
-      <button class="tb" id="inv" title="Inverteren (I)" aria-pressed="false">Inv</button>
-      <button class="tb" id="clear" title="Metingen wissen">Wis</button>
-      <button class="tb" id="reset" title="Herstellen (R)">Reset</button>
+      </div>
+      <button class="tb" id="cine" title="Afspelen (spatie)" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span class="lbl">Afspelen</span></button>
+      <button class="tb" id="inv" title="Inverteren (I)" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg><span class="lbl">Inverteren</span></button>
+      <button class="tb" id="clear" title="Alle metingen op deze serie wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="lbl">Wis metingen</span></button>
+      <button class="tb" id="reset" title="Zoom, positie en venster herstellen (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg><span class="lbl">Herstel beeld</span></button>
       <button class="tb" id="open" title="Eigen DICOM-bestanden openen (blijven op je eigen computer)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="lbl">Open DICOM</span></button>
       <input type="file" id="file" multiple accept=".dcm,application/dicom,*/*">
     </div>
   </header>
   <div class="stage">
     <div class="vp" id="vp">
-      <canvas id="cv"></canvas>
+      <canvas id="cv" role="img" aria-label="CT-beeld"></canvas>
+      <div class="toast" id="toast" hidden><span id="toastt"></span><button class="tb" id="toastu">Ongedaan maken</button></div>
       <div class="ov tl" id="otl"></div><div class="ov tr" id="otr"></div><div class="ov bl" id="obl"></div><div class="ov br" id="obr"></div>
       <div class="ori t" id="ot"></div><div class="ori b" id="ob"></div><div class="ori l" id="ol"></div><div class="ori r" id="or"></div>
       <div class="load" id="load">Scan laden…<div class="bar"><i id="barf"></i></div><div id="loadt"></div></div>
@@ -125,7 +134,7 @@ input[type=file],[hidden]{display:none!important}
     <div class="slider"><span id="sn">–</span><input type="range" id="sl" min="0" max="0" value="0" aria-label="Coupe"><span id="hu">HU –</span></div>
   </div>
   <aside>
-    <h2 id="ctitle">CT abdomen</h2>
+    <h2 id="ctitle">Over deze casus</h2>
     <p class="meta" id="cpat"></p>
     <p id="cintro"></p>
     <h3>Series</h3>
@@ -141,7 +150,7 @@ input[type=file],[hidden]{display:none!important}
       <li>Rechts slepen: venster en niveau; Ctrl + scroll: zoom; middenknop: pan</li>
       <li>Dubbelklik: zet het punt voor de andere vlakken (Ax, Cor, Sag)</li>
       <li>Telefoon: één vinger gebruikt het gekozen gereedschap, twee vingers zoomen en verschuiven</li>
-      <li>Toetsen 1–5: vensterinstellingen</li>
+      <li>Toetsen 1–5: vensterinstellingen; Ctrl/Cmd + Z: laatste meting ongedaan maken</li>
       <li>Pad (D): klik een punt, scrol naar een andere coupe (scrollwiel, pijltjes of schuifbalk), klik het volgende punt. Backspace haalt het laatste punt weg, Enter rondt af. De lengte telt de afstanden tussen de punten in 3D op.</li>
     </ul>
     <h3>Bron</h3>

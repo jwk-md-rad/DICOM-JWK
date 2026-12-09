@@ -169,7 +169,7 @@ function addPathPoint(e) {
   if (!S.cur.vol) { flash('Wacht tot de serie geladen is.'); return; }
   const [x, y] = toImg(e), p = planeSize();
   if (x < 0 || y < 0 || x >= p.w || y >= p.h) return;
-  if (!S.ap || S.ap.se !== S.cur) { S.ap = { se: S.cur, pts: [] }; S.paths.push(S.ap); }
+  if (!S.ap || S.ap.se !== S.cur) { S.ap = { se: S.cur, pts: [], t: performance.now() }; S.paths.push(S.ap); }
   S.ap.pts.push(toVox(S.view, S.idx[S.view], x, y));
   pathUI(); renderMeasList(); render();
 }
@@ -303,6 +303,7 @@ function overlay(g) {
   if (ax) { const [rt, dn] = ax; $('or').textContent = oriLabel(rt); $('ol').textContent = oriLabel(rt.map(x => -x)); $('ob').textContent = oriLabel(dn); $('ot').textContent = oriLabel(dn.map(x => -x)); }
   else ['or', 'ol', 'ob', 'ot'].forEach(id => $(id).textContent = '');
   $('sl').max = p.n - 1; $('sl').value = i; $('sn').textContent = `${i + 1}/${p.n}`;
+  cv.setAttribute('aria-label', `${se.label}, ${vname.toLowerCase()} beeld ${i + 1} van ${p.n}, venster ${Math.round(S.ww)}, niveau ${Math.round(S.wc)}`);
 }
 
 /* ---------- state changes ---------- */
@@ -344,6 +345,10 @@ async function select(se) {
 /* ---------- series list and thumbnails ---------- */
 function renderSeriesList() {
   $('series').innerHTML = S.series.map(se => `<button class="sr" data-id="${esc(se.id)}" aria-pressed="${se === S.cur}"><canvas width="64" height="64"></canvas><div><b>${esc(se.label)}</b><span>${esc(se.note || '')} · ${se.count} beelden</span></div></button>`).join('');
+  document.querySelectorAll('.sr canvas').forEach(c => {
+    const x = c.getContext('2d'); x.fillStyle = '#9aa6b0'; x.font = '11px system-ui, sans-serif'; x.textAlign = 'center';
+    x.fillText('Tik om', 32, 30); x.fillText('te laden', 32, 44);
+  });
   S.series.forEach(se => se.loaded && thumb(se));
 }
 function thumb(se) {
@@ -366,7 +371,7 @@ function renderMeasList() {
 const ptrs = new Map(); let drag = null, pinch = null;
 vp.addEventListener('contextmenu', e => e.preventDefault());
 vp.addEventListener('pointerdown', e => {
-  if (!S.cur) return;
+  if (!S.cur || e.target !== cv) return;
   vp.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) {
@@ -381,7 +386,7 @@ vp.addEventListener('pointerdown', e => {
   if (tool === 'len' || tool === 'roi') {
     const p = toImg(e);
     drag.m = { type: tool, se: S.cur, view: S.view, idx: S.idx[S.view], a: p, b: p.slice() };
-    S.meas.push(drag.m);
+    drag.m.t = performance.now(); S.meas.push(drag.m);
   }
 });
 vp.addEventListener('pointermove', e => {
@@ -448,7 +453,28 @@ $('preset').addEventListener('change', e => applyPreset(e.target.value));
 $('sl').addEventListener('input', e => setIdx(+e.target.value));
 $('inv').addEventListener('click', () => { S.inv = !S.inv; $('inv').setAttribute('aria-pressed', S.inv); render(); });
 $('reset').addEventListener('click', reset);
-$('clear').addEventListener('click', () => { S.meas = S.meas.filter(m => m.se !== S.cur); S.paths = S.paths.filter(P => P.se !== S.cur); if (S.ap?.se === S.cur) S.ap = null; pathUI(); renderMeasList(); render(); });
+let undoClear = null, toastT;
+function toast(msg, onUndo) {
+  $('toastt').textContent = msg; $('toast').hidden = false; undoClear = onUndo;
+  clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; undoClear = null; }, 8000);
+}
+$('toastu').addEventListener('click', () => { if (undoClear) undoClear(); $('toast').hidden = true; undoClear = null; });
+$('clear').addEventListener('click', () => {
+  const se = S.cur, m = S.meas.filter(x => x.se === se), P = S.paths.filter(x => x.se === se);
+  if (!m.length && !P.length) { toast('Er zijn geen metingen om te wissen.'); $('toastu').hidden = true; return; }
+  $('toastu').hidden = false;
+  S.meas = S.meas.filter(x => x.se !== se); S.paths = S.paths.filter(x => x.se !== se); if (S.ap?.se === se) S.ap = null;
+  pathUI(); renderMeasList(); render();
+  toast(`${m.length + P.length} meting${m.length + P.length === 1 ? '' : 'en'} gewist`, () => { S.meas.push(...m); S.paths.push(...P); renderMeasList(); render(); });
+});
+function undoLast() {
+  if (undoClear) { $('toastu').click(); return; }
+  if (S.ap && S.ap.se === S.cur) { undoPathPoint(); return; }
+  const last = [...S.meas, ...S.paths].filter(x => x.se === S.cur).sort((a, b) => (a.t || 0) - (b.t || 0)).pop();
+  if (!last) return;
+  const a = S.meas.indexOf(last); if (a >= 0) S.meas.splice(a, 1); else S.paths.splice(S.paths.indexOf(last), 1);
+  renderMeasList(); render();
+}
 $('pundo').addEventListener('click', undoPathPoint);
 $('pdone').addEventListener('click', finishPath);
 $('ms').addEventListener('click', e => {
@@ -473,6 +499,7 @@ document.addEventListener('keydown', e => {
     s: () => setTool('stack'), w: () => setTool('wl'), z: () => setTool('zoom'), p: () => setTool('pan'), l: () => setTool('len'), o: () => setTool('roi'), d: () => setTool('path'),
     Backspace: undoPathPoint, Enter: finishPath, Escape: finishPath,
   };
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { undoLast(); e.preventDefault(); return; }
   if (/^[1-5]$/.test(k)) { const [w, c] = PRESETS[+k - 1]; $('preset').selectedIndex = +k - 1; setWL(w, c); e.preventDefault(); return; }
   if (map[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { map[k](); e.preventDefault(); }
 });
@@ -484,7 +511,7 @@ new ResizeObserver(render).observe(vp);
   let c;
   try { c = await (await fetch(S.base + 'case.json')).json(); }
   catch (e) { showLoad(false); flash('Casus kon niet geladen worden. Open zelf DICOM-bestanden met "Open DICOM".'); return; }
-  $('ctitle').textContent = c.title; $('cpat').textContent = c.patient; $('cintro').textContent = c.intro; $('cq').textContent = c.question;
+  $('htitle').textContent = c.title; $('cpat').textContent = c.patient; $('cintro').textContent = c.intro; $('cq').textContent = c.question;
   $('cans').innerHTML = c.answer.map(a => `<li>${esc(a)}</li>`).join('');
   $('cred').innerHTML = c.credits.map(x => `<p>${esc(x.text)} <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url.replace(/^https:\/\//, ''))}</a></p>`).join('');
   document.title = c.title;
