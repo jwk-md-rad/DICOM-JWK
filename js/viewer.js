@@ -192,7 +192,7 @@ function pathUI() {
 }
 function drawPaths(g) {
   const k = devicePixelRatio, i = S.idx[S.view];
-  const X = x => g.x0 + (x + .5) * g.p.sx * g.fit, Y = y => g.y0 + (y + .5) * g.p.sy * g.fit;
+  const X = x => g.x0 + x * g.p.sx * g.fit, Y = y => g.y0 + y * g.p.sy * g.fit;
   ctx.shadowColor = '#000';
   for (const P of S.paths) {
     if (P.se !== S.cur || !P.pts.length) continue;
