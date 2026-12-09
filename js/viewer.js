@@ -4,6 +4,8 @@
    length and ROI (HU) measurements. */
 {
 const $ = id => document.getElementById(id);
+const VERSION = 'v8';
+$('ver').textContent = VERSION;
 const cv = $('cv'), ctx = cv.getContext('2d'), vp = $('vp');
 const off = document.createElement('canvas'), offc = off.getContext('2d');
 const PRESETS = [[400, 40], [160, 70], [600, 150], [1800, 400], [1500, -600]];
@@ -531,7 +533,7 @@ try { if (localStorage.getItem('dicomjwk-side') === '0') setSide(false); } catch
 (async () => {
   S.base = 'cases/kits-00108/';
   let c;
-  try { c = await (await fetch(S.base + 'case.json')).json(); }
+  try { c = await (await fetch(S.base + 'case.json', { cache: 'no-cache' })).json(); }
   catch (e) { showLoad(false); flash('Casus kon niet geladen worden. Open zelf DICOM-bestanden met "Open DICOM".'); return; }
   $('htitle').textContent = c.title; $('cpat').textContent = c.patient; $('cintro').textContent = c.intro; $('cq').textContent = c.question;
   $('cans').innerHTML = c.answer.map(a => `<li>${esc(a)}</li>`).join('');

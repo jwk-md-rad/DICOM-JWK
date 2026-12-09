@@ -46,3 +46,7 @@ C4KC-KiTS, patiënt KiTS-00108. Heller N. et al., The Cancer Imaging Archive (20
 De uitkomst en de pathologie komen uit de klinische gegevens van de KiTS19-challenge (case_00108).
 
 Alleen voor onderwijs, niet voor diagnostiek.
+
+## Een nieuwe versie uitbrengen
+
+Browsers bewaren `viewer.js` een tijdje in hun cache. Verhoog daarom bij elke wijziging aan de viewer het versienummer op twee plekken: `js/viewer.js?v=…` in `index.html` en `VERSION` bovenaan `js/viewer.js`. Rechtsonder in de viewer zie je welke versie van het script echt draait.

@@ -134,7 +134,7 @@ input[type=file],[hidden]{display:none!important}
       <div class="pbox" id="pbox"><span id="ptxt">Pad: klik een punt, scrol, klik het volgende punt</span><button class="tb" id="pundo">Laatste punt weg</button><button class="tb" id="pdone">Klaar</button></div>
       <div class="drop">Laat DICOM-bestanden hier los</div>
     </div>
-    <div class="slider"><span id="sn">–</span><input type="range" id="sl" min="0" max="0" value="0" aria-label="Coupe"><span id="hu">HU –</span><span class="ver" title="Versie van de viewer">v7</span></div>
+    <div class="slider"><span id="sn">–</span><input type="range" id="sl" min="0" max="0" value="0" aria-label="Coupe"><span id="hu">HU –</span><span class="ver" id="ver" title="Versie van de viewer">–</span></div>
   </div>
   <aside id="casus" aria-label="Casus">
     <h2 id="ctitle">Over deze casus</h2>
@@ -162,7 +162,7 @@ input[type=file],[hidden]{display:none!important}
     <p class="warn">Alleen voor onderwijs. Niet voor diagnostiek. De beelden zijn openbaar en geanonimiseerd. Eigen bestanden die je opent blijven in je browser en worden nergens heen gestuurd.</p>
   </aside>
 </div>
-<script src="js/dicomParser.min.js"></script>
-<script src="js/viewer.js"></script>
+<script src="js/dicomParser.min.js?v=1.8.21"></script>
+<script src="js/viewer.js?v=8"></script>
 </body>
 </html>
