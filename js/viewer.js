@@ -496,7 +496,7 @@ document.addEventListener('keydown', e => {
     ArrowUp: () => setIdx(i - 1), ArrowDown: () => setIdx(i + 1), PageUp: () => setIdx(i - 10), PageDown: () => setIdx(i + 10),
     Home: () => setIdx(0), End: () => setIdx(1e6), ' ': toggleCine, r: reset, i: () => $('inv').click(),
     a: () => setView('ax'), c: () => setView('cor'), g: () => setView('sag'),
-    s: () => setTool('stack'), w: () => setTool('wl'), z: () => setTool('zoom'), p: () => setTool('pan'), l: () => setTool('len'), o: () => setTool('roi'), d: () => setTool('path'),
+    s: () => setTool('stack'), w: () => setTool('wl'), z: () => setTool('zoom'), p: () => setTool('pan'), l: () => setTool('len'), o: () => setTool('roi'), d: () => setTool('path'), k: () => $('side').click(),
     Backspace: undoPathPoint, Enter: finishPath, Escape: finishPath,
   };
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { undoLast(); e.preventDefault(); return; }
@@ -504,6 +504,13 @@ document.addEventListener('keydown', e => {
   if (map[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { map[k](); e.preventDefault(); }
 });
 new ResizeObserver(render).observe(vp);
+function setSide(on) {
+  document.querySelector('.app').classList.toggle('nocase', !on);
+  $('side').setAttribute('aria-pressed', on);
+  try { localStorage.setItem('dicomjwk-side', on ? '1' : '0'); } catch (e) {}
+}
+$('side').addEventListener('click', () => setSide($('side').getAttribute('aria-pressed') !== 'true'));
+try { if (localStorage.getItem('dicomjwk-side') === '0') setSide(false); } catch (e) {}
 
 /* ---------- case ---------- */
 (async () => {

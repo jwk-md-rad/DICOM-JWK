@@ -23,6 +23,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 button,select,input{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+.app.nocase{grid-template-columns:minmax(0,1fr)}.app.nocase aside{display:none}
 header{color-scheme:dark;color:var(--ink);grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
 header h1{font-size:16px;font-weight:600;margin:0 8px 0 0;white-space:nowrap}
 .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -118,6 +119,7 @@ input[type=file],[hidden]{display:none!important}
       <button class="tb" id="clear" title="Alle metingen op deze serie wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="lbl">Wis metingen</span></button>
       <button class="tb" id="reset" title="Zoom, positie en venster herstellen (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg><span class="lbl">Herstel beeld</span></button>
       <button class="tb" id="open" title="Eigen DICOM-bestanden openen (blijven op je eigen computer)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="lbl">Open DICOM</span></button>
+      <button class="tb" id="side" aria-pressed="true" aria-controls="casus" title="Casuspaneel tonen of verbergen (K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg><span class="lbl">Casus</span></button>
       <input type="file" id="file" multiple accept=".dcm,application/dicom,*/*">
     </div>
   </header>
@@ -133,7 +135,7 @@ input[type=file],[hidden]{display:none!important}
     </div>
     <div class="slider"><span id="sn">–</span><input type="range" id="sl" min="0" max="0" value="0" aria-label="Coupe"><span id="hu">HU –</span></div>
   </div>
-  <aside>
+  <aside id="casus" aria-label="Casus">
     <h2 id="ctitle">Over deze casus</h2>
     <p class="meta" id="cpat"></p>
     <p id="cintro"></p>
@@ -150,6 +152,7 @@ input[type=file],[hidden]{display:none!important}
       <li>Rechts slepen: venster en niveau; Ctrl + scroll: zoom; middenknop: pan</li>
       <li>Dubbelklik: zet het punt voor de andere vlakken (Ax, Cor, Sag)</li>
       <li>Telefoon: één vinger gebruikt het gekozen gereedschap, twee vingers zoomen en verschuiven</li>
+      <li>K: casuspaneel tonen of verbergen</li>
       <li>Toetsen 1–5: vensterinstellingen; Ctrl/Cmd + Z: laatste meting ongedaan maken</li>
       <li>Pad (D): klik een punt, scrol naar een andere coupe (scrollwiel, pijltjes of schuifbalk), klik het volgende punt. Backspace haalt het laatste punt weg, Enter rondt af. De lengte telt de afstanden tussen de punten in 3D op.</li>
     </ul>
