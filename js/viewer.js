@@ -4,7 +4,7 @@
    length and ROI (HU) measurements. */
 {
 const $ = id => document.getElementById(id);
-const VERSION = 'v8';
+const VERSION = 'v9';
 $('ver').textContent = VERSION;
 const cv = $('cv'), ctx = cv.getContext('2d'), vp = $('vp');
 const off = document.createElement('canvas'), offc = off.getContext('2d');
@@ -527,7 +527,7 @@ function setSide(on) {
   try { localStorage.setItem('dicomjwk-side', on ? '1' : '0'); } catch (e) {}
 }
 $('side').addEventListener('click', () => setSide($('side').getAttribute('aria-pressed') !== 'true'));
-try { if (localStorage.getItem('dicomjwk-side') === '0') setSide(false); } catch (e) {}
+try { if (localStorage.getItem('dicomjwk-side') === '1') setSide(true); } catch (e) {}
 
 /* ---------- case ---------- */
 (async () => {

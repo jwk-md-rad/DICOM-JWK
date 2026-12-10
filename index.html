@@ -89,7 +89,7 @@ input[type=file],[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app nocase">
   <header>
     <h1 id="htitle">CT abdomen</h1>
     <div class="tools" role="toolbar" aria-label="Werkbalk">
@@ -120,7 +120,7 @@ input[type=file],[hidden]{display:none!important}
       <button class="tb" id="clear" title="Alle metingen op deze serie wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="lbl">Wis metingen</span></button>
       <button class="tb" id="reset" title="Zoom, positie en venster herstellen (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg><span class="lbl">Herstel beeld</span></button>
       <button class="tb" id="open" title="Eigen DICOM-bestanden openen (blijven op je eigen computer)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="lbl">Open DICOM</span></button>
-      <button class="tb" id="side" aria-pressed="true" aria-controls="casus" title="Casuspaneel tonen of verbergen (K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg><span class="lbl">Casus</span></button>
+      <button class="tb" id="side" aria-pressed="false" aria-controls="casus" title="Casuspaneel tonen of verbergen (K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg><span class="lbl">Casus</span></button>
       <input type="file" id="file" multiple accept=".dcm,application/dicom,*/*">
     </div>
   </header>
@@ -163,6 +163,6 @@ input[type=file],[hidden]{display:none!important}
   </aside>
 </div>
 <script src="js/dicomParser.min.js?v=1.8.21"></script>
-<script src="js/viewer.js?v=8"></script>
+<script src="js/viewer.js?v=9"></script>
 </body>
 </html>
